@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>حاسبة وزن الكمرات الحديدية - Steel Beam Calculator</title>
+<style>
+  :root {
+    --bg: #0f172a; --card: #1e293b; --accent: #38bdf8; --accent2: #f59e0b;
+    --text: #e2e8f0; --muted: #94a3b8; --border: #334155; --ok: #22c55e;
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:'Segoe UI',Tahoma,Arial,sans-serif; background:linear-gradient(135deg,#0f172a,#1e293b); color:var(--text); min-height:100vh; padding:20px; }
+  .container { max-width: 1100px; margin:0 auto; }
+  h1 { text-align:center; margin:0 0 6px; color:var(--accent); }
+  .subtitle { text-align:center; color:var(--muted); margin-bottom:20px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+  @media (max-width:800px){ .grid{grid-template-columns:1fr;} }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:20px; box-shadow:0 8px 24px rgba(0,0,0,0.3); }
+  .card h2 { margin:0 0 14px; font-size:18px; color:var(--accent2); }
+  label { display:block; margin:10px 0 4px; color:var(--muted); font-size:14px; }
+  input, select { width:100%; padding:10px 12px; border-radius:8px; border:1px solid var(--border); background:#0f172a; color:var(--text); font-size:15px; }
+  input:focus, select:focus { outline:none; border-color:var(--accent); }
+  .row { display:flex; gap:10px; } .row > * { flex:1; }
+  button { width:100%; padding:12px; border:none; border-radius:8px; background:linear-gradient(90deg,var(--accent),#0ea5e9); color:#0f172a; font-weight:bold; font-size:16px; cursor:pointer; margin-top:14px; }
+  button:hover { filter:brightness(1.1); }
+  .btn2 { background:linear-gradient(90deg,#22c55e,#16a34a); }
+  .btn3 { background:linear-gradient(90deg,#f59e0b,#d97706); }
+  .btn4 { background:linear-gradient(90deg,#a855f7,#7c3aed); }
+  .results { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .result-item { background:#0f172a; border:1px solid var(--border); border-radius:10px; padding:12px; text-align:center; }
+  .result-item .label { color:var(--muted); font-size:13px; }
+  .result-item .value { font-size:22px; font-weight:bold; color:var(--accent); margin-top:4px; }
+  .result-item .unit { font-size:12px; color:var(--muted); }
+  .dims { font-size:13px; color:var(--muted); margin-top:10px; line-height:1.8; }
+  .dims span { color:var(--text); font-weight:bold; }
+  .svg-wrap { text-align:center; margin-top:10px; }
+  svg { max-width:100%; }
+  .color-row { display:flex; align-items:center; gap:10px; margin-top:10px; }
+  .color-row input[type=color] { width:60px; height:40px; padding:2px; }
+  .note { font-size:12px; color:var(--muted); margin-top:8px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { padding:6px 8px; border-bottom:1px solid var(--border); text-align:center; }
+  th { color:var(--accent); }
+  .profile-list { max-height:300px; overflow-y:auto; }
+  details { margin-top:8px; }
+  summary { cursor:pointer; color:var(--accent2); font-weight:bold; padding:8px; background:#0f172a; border-radius:8px; border:1px solid var(--border); }
+  summary:hover { filter:brightness(1.1); }
+  .export-row { display:flex; gap:10px; margin-top:10px; flex-wrap:wrap; }
+  .export-row button { margin-top:0; flex:1; min-width:140px; }
+  .total-row td { font-weight:bold; color:var(--accent2); background:#0f172a; }
+  .fixed { color:var(--muted); font-size:13px; margin-top:4px; }
+  .del-btn{padding:2px 8px;margin:0;background:#b91c1c;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:12px;}
+  .del-btn:hover{filter:brightness(1.15);}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>حاسبة وزن الكمرات الحديدية</h1>
+  <p class="subtitle">Steel Beam Weight & Surface Area Calculator — IPE / HEA / HEB / UPN / IPN (EN 10365) — المدخلات بالملمتر</p>
+
+  <div class="grid">
+    <div class="card">
+      <h2>المدخلات (Inputs)</h2>
+      <label>ASSEMBLY NAME (اسم التجميع)</label>
+      <input id="asmName" type="text" value="A1" />
+
+      <label>ASSEMBLY Required (رقم التجميع)</label>
+      <input id="asmReq" type="number" step="1" min="0" value="1" />
+
+      <label>Mark (المارك)</label>
+      <input id="mark" type="text" value="B1" />
+
+      <label>نوع الكمرة (Profile Type)</label>
+      <select id="type" onchange="populateSizes()">
+        <option value="IPE">IPE</option>
+        <option value="HEA">HEA</option>
+        <option value="HEB">HEB</option>
+        <option value="UPN">UPN</option>
+        <option value="IPN">IPN</option>
+        <option value="Angle">Angle</option>
+        <option value="Unequal Angle">Unequal Angle</option>
+        <option value="SHS">SHS</option>
+        <option value="RHS">RHS</option>
+        <option value="Pipe">Pipe</option>
+        <option value="Custom">مخصص (Custom)</option>
+      </select>
+
+      <label>اسم / حجم الكمرة (Profile Size)</label>
+      <select id="size"></select>
+
+      <label>طول الكمرة (Length) - mm</label>
+      <input id="length" type="number" step="1" min="0" value="6000" />
+
+      <label>No. (الكمية)</label>
+      <input id="qty" type="number" step="1" min="1" value="1" />
+
+      <label>المادة (Material)</label>
+      <select id="material">
+        <option>ST37 H</option>
+        <option>ST42 H</option>
+        <option>DT52</option>
+      </select>
+
+      <button onclick="calc()">احسب (Calculate)</button>
+      <button class="btn2" onclick="addRow()">إضافة إلى الجدول (Add to Table)</button>
+      <button class="btn4" onclick="newEntry()">بيانات أخرى (New Entry)</button>
+      <p class="note">الأوزان والمساحات السطحية استاندر (standard values per EN 10365). المدخلات بالملمتر.</p>
+    </div>
+
+    <div class="card">
+      <h2>النتائج (Results)</h2>
+      <details>
+        <summary>اضغط لعرض النتائج (Click to show results)</summary>
+      <div class="results" style="margin-top:10px;">
+        <div class="result-item">
+          <div class="label">الوزن (Weight) — إجمالي</div>
+          <div class="value" id="rWeight">—</div>
+          <div class="unit">kg</div>
+        </div>
+        <div class="result-item">
+          <div class="label">المساحة (Area) — إجمالي</div>
+          <div class="value" id="rArea">—</div>
+          <div class="unit">m²</div>
+        </div>
+        <div class="result-item">
+          <div class="label">وزن/م (kg/m)</div>
+          <div class="value" id="rKgm">—</div>
+          <div class="unit">kg/m</div>
+        </div>
+        <div class="result-item">
+          <div class="label">مساحة/م (m²/m)</div>
+          <div class="value" id="rAream">—</div>
+          <div class="unit">m²/m</div>
+        </div>
+      </div>
+      <div class="dims" id="dims"></div>
+      <div class="svg-wrap" id="svgWrap"></div>
+      </details>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:20px;">
+    <details>
+    <summary>اضغط لإضافة بروفايل غير موجود (Add Custom Profile)</summary>
+    <p class="note">أدخل اسم ووزن المتر الطولي لأي قطاع غير موجود في الجداول.</p>
+    <div class="row">
+      <div>
+        <label>اسم البروفايل (Name)</label>
+        <input id="cName" type="text" value="Custom 100" />
+      </div>
+      <div>
+        <label>نوع (Type)</label>
+        <select id="cType">
+          <option value="IPE">IPE</option>
+          <option value="HEA">HEA</option>
+          <option value="HEB">HEB</option>
+          <option value="UPN">UPN</option>
+          <option value="IPN">IPN</option>
+          <option value="Custom">Custom</option>
+        <option value="Angle">Angle</option>
+        <option value="Unequal Angle">Unequal Angle</option>
+        <option value="SHS">SHS</option>
+        <option value="RHS">RHS</option>
+        <option value="Pipe">Pipe</option>
+        </select>
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label>kg/m (وزن/م)</label>
+        <input id="cKgm" type="number" step="0.01" min="0" value="10" />
+      </div>
+      <div>
+        <label>m²/m (مساحة/م)</label>
+        <input id="cAl" type="number" step="0.001" min="0" value="0.4" />
+      </div>
+    </div>
+    <div class="row">
+      <div><label>h (mm)</label><input id="cH" type="number" step="1" min="0" value="100" /></div>
+      <div><label>b (mm)</label><input id="cB" type="number" step="1" min="0" value="50" /></div>
+      <div><label>tw (mm)</label><input id="cTw" type="number" step="0.1" min="0" value="5" /></div>
+      <div><label>tf (mm)</label><input id="cTf" type="number" step="0.1" min="0" value="7" /></div>
+    </div>
+    <button class="btn2" onclick="addCustomProfile()">إضافة (Add)</button>
+    <p class="note" id="cMsg"></p>
+    </details>
+  </div>
+
+  <div class="card" style="margin-top:20px;">
+    <h2>حاسبة الأشكال الهندسية (Geometric Shapes) — المدخلات بالملمتر</h2>
+    <p class="note">أدخل الأبعاد والتخانة (بالملمتر) للحصول على المساحة والوزن.</p>
+    <label>الشكل (Shape)</label>
+    <select id="shape" onchange="updateShapeInputs()">
+      <option value="area">مساحة مباشرة (Area direct) - mm²</option>
+      <option value="rect">مستطيل (Rectangle)</option>
+      <option value="circle">دائرة (Circle)</option>
+      <option value="triangle">مثلث (Triangle)</option>
+      <option value="trapezoid">منحرف (Trapezoid)</option>
+      <option value="ring">حلقة (Annulus/Ring)</option>
+    </select>
+    <div id="shapeInputs"></div>
+    <label>Mark (المارك)</label>
+    <input id="shMark" type="text" value="S1" />
+    <label>No. (الكمية)</label>
+    <input id="shQty" type="number" step="1" min="1" value="1" />
+    <label>التخانة (Thickness) - mm</label>
+    <input id="shThick" type="number" step="0.1" min="0" value="10" />
+    <label>الكثافة (Density) - kg/m³</label>
+    <input id="shDens" type="number" step="1" min="0" value="7850" />
+    <button onclick="calcShape()">احسب (Calculate)</button>
+    <button class="btn2" onclick="addShapeRow()">إضافة إلى جدول Steel</button>
+    <div class="results" style="margin-top:12px;">
+      <div class="result-item"><div class="label">المساحة (Area)</div><div class="value" id="shArea">—</div><div class="unit">mm²</div></div>
+      <div class="result-item"><div class="label">الوزن (Weight)</div><div class="value" id="shWeight">—</div><div class="unit">kg</div></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:20px;">
+    <details>
+      <summary>اضغط لعرض جدول الأوزان والمساحات الاستاندر</summary>
+      <div class="profile-list" style="margin-top:10px;">
+        <table>
+          <thead><tr><th>البروفايل</th><th>h (mm)</th><th>b (mm)</th><th>tw</th><th>tf</th><th>kg/m</th><th>m²/m</th></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+
+  <div class="card" style="margin-top:20px;">
+    <h2>جدول Steel (Steel Table)</h2>
+    <p class="note" id="steelTitle" style="text-align:center;">MATERIAL LIST FOR ASSEMBLY<br>NAME-(A1)  No.Required (1)</p>
+
+    <div class="profile-list">
+      <table>
+        <thead><tr><th>Mark</th><th>Profile</th><th>Material</th><th>No.</th><th>Length<br>(mm)</th><th>Area<br>(m²)</th><th>Weight<br>(kg)</th><th></th></tr></thead>
+        <tbody id="steelBody"></tbody>
+        <tfoot><tr class="total-row" id="steelTotal"></tr></tfoot>
+      </table>
+    </div>
+    <div class="export-row">
+      <button class="btn3" onclick="exportExcel()">تصدير Excel (XLS)</button>
+      <button class="btn3" onclick="document.getElementById('xlsFile').click()">استيراد من Excel (Import)</button>
+      <input type="file" id="xlsFile" accept=".xls,.html,.htm" style="display:none" onchange="importExcel(event)" />
+      <button class="btn3" onclick="exportDXF()">تصدير DXF (AutoCAD)</button>
+      <button class="btn2" onclick="clearSteel()">مسح الجدول</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const MATERIAL = "Steel";
+const PROFILES = {
+ IPE: [
+  ["IPE 80",80,46,3.8,5.2,6.0,0.328],
+  ["IPE 100",100,55,4.1,5.7,8.1,0.400],
+  ["IPE 120",120,64,4.4,6.3,10.4,0.475],
+  ["IPE 140",140,73,4.7,6.9,12.9,0.551],
+  ["IPE 160",160,82,5.0,7.4,15.8,0.623],
+  ["IPE 180",180,91,5.3,8.0,18.8,0.698],
+  ["IPE 200",200,100,5.6,8.5,22.4,0.768],
+  ["IPE 220",220,110,5.9,9.2,26.2,0.848],
+  ["IPE 240",240,120,6.2,9.8,30.7,0.922],
+  ["IPE 270",270,135,6.6,10.2,36.1,1.041],
+  ["IPE 300",300,150,7.1,10.7,42.2,1.160],
+  ["IPE 330",330,160,7.5,11.5,49.1,1.254],
+  ["IPE 360",360,170,8.0,12.7,57.1,1.353],
+  ["IPE 400",400,180,8.6,13.5,66.3,1.467],
+  ["IPE 450",450,190,9.4,14.6,77.6,1.605],
+  ["IPE 500",500,200,10.2,16.0,90.7,1.744],
+  ["IPE 550",550,210,11.1,17.2,106,1.877],
+  ["IPE 600",600,220,12.0,19.0,122,2.015]
+ ],
+ HEA: [
+  ["HEA 100",96,100,5,8,16.7,0.561],
+  ["HEA 120",114,120,5,8,19.9,0.677],
+  ["HEA 140",133,140,5.5,8.5,24.7,0.794],
+  ["HEA 160",152,160,6,9,30.4,0.906],
+  ["HEA 180",171,180,6,9.5,35.5,1.024],
+  ["HEA 200",190,200,6.5,10,42.3,1.136],
+  ["HEA 220",210,220,7,11,50.5,1.255],
+  ["HEA 240",230,240,7.5,12,60.3,1.369],
+  ["HEA 260",250,260,7.5,12.5,68.2,1.484],
+  ["HEA 280",270,280,8,13,76.4,1.603],
+  ["HEA 300",290,300,8.5,14,88.3,1.717],
+  ["HEA 320",310,300,9,15.5,97.6,1.756],
+  ["HEA 340",330,300,9.5,16.5,105,1.795],
+  ["HEA 360",350,300,10,17.5,112,1.834],
+  ["HEA 400",390,300,11,19,125,1.912],
+  ["HEA 450",440,300,11.5,21,140,2.011],
+  ["HEA 500",490,300,12,23,167,2.110],
+  ["HEA 550",540,300,12.5,24,187,2.209],
+  ["HEA 600",590,300,13,25,212,2.308],
+  ["HEA 650",640,300,13.5,26,242,2.407],
+  ["HEA 700",690,300,14.5,27,263,2.505],
+  ["HEA 800",790,300,15,28,305,2.698],
+  ["HEA 900",890,300,16,30,348,2.896],
+  ["HEA 1000",990,300,16.5,31,393,3.095]
+ ],
+ HEB: [
+  ["HEB 100",100,100,6,10,20.4,0.567],
+  ["HEB 120",120,120,6.5,11,26.7,0.686],
+  ["HEB 140",140,140,7,12,33.7,0.805],
+  ["HEB 160",160,160,8,13,42.6,0.918],
+  ["HEB 180",180,180,8.5,14,51.2,1.037],
+  ["HEB 200",200,200,9,15,61.3,1.151],
+  ["HEB 220",220,220,9.5,16,71.5,1.270],
+  ["HEB 240",240,240,10,17,83.2,1.384],
+  ["HEB 260",260,260,10,17.5,93.0,1.499],
+  ["HEB 280",280,280,10.5,18,103,1.618],
+  ["HEB 300",300,300,11,19,117,1.732],
+  ["HEB 320",320,300,11.5,20.5,127,1.771],
+  ["HEB 340",340,300,12,21.5,134,1.81],
+  ["HEB 360",360,300,12.5,22.5,142,1.85],
+  ["HEB 400",400,300,13.5,24,155,1.93],
+  ["HEB 450",450,300,14,26,178,2.03],
+  ["HEB 500",500,300,14.5,28,204,2.12],
+  ["HEB 550",550,300,15,29,230,2.22],
+  ["HEB 600",600,300,15.5,30,257,2.32],
+  ["HEB 650",650,300,16,31,288,2.42],
+  ["HEB 700",700,300,17,32,314,2.52],
+  ["HEB 800",800,300,17.5,33,360,2.71],
+  ["HEB 900",900,300,18.5,35,406,2.91],
+  ["HEB 1000",1000,300,19,36,453,3.11]
+ ],
+ UPN: [
+  ["UPN 50",50,38,5,7,5.59,0.232],
+  ["UPN 65",65,42,5.5,7.5,7.09,0.273],
+  ["UPN 80",80,45,6,8,8.64,0.312],
+  ["UPN 100",100,50,6,8.5,10.6,0.372],
+  ["UPN 120",120,55,7,9.5,13.4,0.434],
+  ["UPN 140",140,60,7,10.5,16.0,0.489],
+  ["UPN 160",160,65,7.5,11.5,18.8,0.546],
+  ["UPN 180",180,70,8,12.5,22.0,0.611],
+  ["UPN 200",200,75,8.5,13.5,25.3,0.661],
+  ["UPN 220",220,80,9,14.5,29.4,0.718],
+  ["UPN 240",240,85,9.5,15.5,33.2,0.775],
+  ["UPN 260",260,90,10,16.5,37.9,0.834],
+  ["UPN 280",280,95,10.5,17.5,41.8,0.890],
+  ["UPN 300",300,100,11,18.5,46.2,0.950],
+  ["UPN 320",320,100,14,19.5,59.5,0.982],
+  ["UPN 350",350,100,14,16,60.6,1.050],
+  ["UPN 380",380,102,13.5,16,63.1,1.110],
+  ["UPN 400",400,115,14,18,71.8,1.180]
+ ],
+ IPN: [
+  ["IPN 80",80,42,3.9,5.9,5.94,0.304],
+  ["IPN 100",100,50,4.5,6.8,8.34,0.370],
+  ["IPN 120",120,58,5.1,7.7,11.1,0.439],
+  ["IPN 140",140,66,5.7,8.6,14.3,0.502],
+  ["IPN 160",160,74,6.3,9.5,17.9,0.575],
+  ["IPN 180",180,82,6.9,10.4,21.9,0.640],
+  ["IPN 200",200,90,7.5,11.3,26.2,0.709],
+  ["IPN 220",220,98,8.1,12.2,31.1,0.775],
+  ["IPN 240",240,106,8.7,13.1,36.2,0.844],
+  ["IPN 260",260,113,9.4,14.1,41.9,0.906],
+  ["IPN 280",280,119,10.1,15.2,47.9,0.966],
+  ["IPN 300",300,125,10.8,16.2,54.2,1.030],
+  ["IPN 320",320,131,11.5,17.3,61.0,1.090],
+  ["IPN 340",340,137,12.2,18.3,68.0,1.150],
+  ["IPN 360",360,143,13.0,19.5,76.1,1.210],
+  ["IPN 380",380,149,13.7,20.5,84.0,1.270],
+  ["IPN 400",400,155,14.4,21.6,92.4,1.330]
+ ],
+ Angle: [
+  ["L50x50x5",50,50,5.0,5.0,3.77,0.196],
+  ["L60x60x6",60,60,6.0,6.0,5.42,0.235],
+  ["L70x70x7",70,70,7.0,7.0,7.38,0.275],
+  ["L80x80x8",80,80,8.0,8.0,9.66,0.314],
+  ["L90x90x9",90,90,9.0,9.0,12.2,0.353],
+  ["L100x100x10",100,100,10.0,10.0,15.0,0.393],
+  ["L120x120x12",120,120,12.0,12.0,21.6,0.471],
+  ["L150x150x15",150,150,15.0,15.0,33.8,0.589],
+  ["L20x20x3",20,20,3.0,3.0,0.88,0.077],
+  ["L25x25x3",25,25,3.0,3.0,1.12,0.097],
+  ["L30x30x3",30,30,3.0,3.0,1.35,0.117],
+  ["L30x30x4",30,30,4.0,4.0,1.77,0.117],
+  ["L35x35x3",35,35,3.0,3.0,1.59,0.137],
+  ["L35x35x4",35,35,4.0,4.0,2.09,0.137],
+  ["L40x40x3",40,40,3.0,3.0,1.83,0.157],
+  ["L40x40x4",40,40,4.0,4.0,2.4,0.157],
+  ["L40x40x5",40,40,5.0,5.0,2.96,0.157],
+  ["L45x45x4",45,45,4.0,4.0,2.71,0.177],
+  ["L45x45x5",45,45,5.0,5.0,3.35,0.177],
+  ["L50x50x4",50,50,4.0,4.0,3.04,0.196],
+  ["L50x50x6",50,50,6.0,6.0,4.47,0.196],
+  ["L60x60x5",60,60,5.0,5.0,4.54,0.235],
+  ["L60x60x8",60,60,8.0,8.0,7.09,0.235],
+  ["L65x65x6",65,65,6.0,6.0,5.91,0.255],
+  ["L65x65x7",65,65,7.0,7.0,6.83,0.255],
+  ["L70x70x6",70,70,6.0,6.0,6.38,0.275],
+  ["L75x75x6",75,75,6.0,6.0,6.85,0.295],
+  ["L75x75x8",75,75,8.0,8.0,8.99,0.295],
+  ["L80x80x6",80,80,6.0,6.0,7.34,0.314],
+  ["L80x80x10",80,80,10.0,10.0,11.9,0.314],
+  ["L90x90x7",90,90,7.0,7.0,9.61,0.353],
+  ["L90x90x10",90,90,10.0,10.0,13.4,0.353],
+  ["L100x100x8",100,100,8.0,8.0,12.2,0.393],
+  ["L100x100x12",100,100,12.0,12.0,17.8,0.393],
+  ["L120x120x10",120,120,10.0,10.0,18.2,0.471],
+  ["L130x130x12",130,130,12.0,12.0,23.6,0.51],
+  ["L150x150x12",150,150,12.0,12.0,27.3,0.589],
+  ["L160x160x15",160,160,15.0,15.0,36.2,0.628],
+  ["L180x180x16",180,180,16.0,16.0,43.5,0.707],
+  ["L200x200x16",200,200,16.0,16.0,48.5,0.785],
+  ["L200x200x20",200,200,20.0,20.0,59.9,0.785]
+ ],
+ "Unequal Angle": [
+  ["L40x20x4",40,20,4.0,4.0,1.77,0.117],
+  ["L45x30x4",45,30,4.0,4.0,2.24,0.147],
+  ["L50x30x5",50,30,5.0,5.0,2.96,0.157],
+  ["L60x30x5",60,30,5.0,5.0,3.36,0.177],
+  ["L60x40x5",60,40,5.0,5.0,3.76,0.196],
+  ["L60x40x6",60,40,6.0,6.0,4.46,0.196],
+  ["L65x50x5",65,50,5.0,5.0,4.35,0.226],
+  ["L70x50x6",70,50,6.0,6.0,5.41,0.235],
+  ["L75x50x6",75,50,6.0,6.0,5.65,0.245],
+  ["L75x50x8",75,50,8.0,8.0,7.39,0.245],
+  ["L80x40x6",80,40,6.0,6.0,5.41,0.235],
+  ["L80x60x6",80,60,6.0,6.0,6.37,0.275],
+  ["L80x60x8",80,60,8.0,8.0,8.34,0.275],
+  ["L100x50x6",100,50,6.0,6.0,6.85,0.295],
+  ["L100x50x8",100,50,8.0,8.0,8.99,0.295],
+  ["L100x65x7",100,65,7.0,7.0,8.77,0.324],
+  ["L100x75x8",100,75,8.0,8.0,10.6,0.344],
+  ["L120x60x8",120,60,8.0,8.0,10.8,0.353],
+  ["L120x80x8",120,80,8.0,8.0,12.2,0.393],
+  ["L120x80x10",120,80,10.0,10.0,15.0,0.393],
+  ["L150x75x9",150,75,9.0,9.0,15.4,0.442],
+  ["L150x90x10",150,90,10.0,10.0,18.2,0.471],
+  ["L150x100x10",150,100,10.0,10.0,19.0,0.491],
+  ["L200x100x10",200,100,10.0,10.0,23.0,0.589],
+  ["L200x100x12",200,100,12.0,12.0,27.3,0.589]
+ ],
+ SHS: [
+  ["SHS40x40x3",40,40,3.0,3.0,3.45,0.155],
+  ["SHS50x50x3",50,50,3.0,3.0,4.39,0.195],
+  ["SHS60x60x4",60,60,4.0,4.0,6.85,0.233],
+  ["SHS80x80x4",80,80,4.0,4.0,9.36,0.313],
+  ["SHS100x100x5",100,100,5.0,5.0,14.4,0.391],
+  ["SHS120x120x6",120,120,6.0,6.0,20.7,0.47],
+  ["SHS150x150x8",150,150,8.0,8.0,34.4,0.586],
+  ["SHS20x20x2",20,20,2.0,2.0,1.12,0.073],
+  ["SHS25x25x2",25,25,2.0,2.0,1.43,0.093],
+  ["SHS25x25x2.5",25,25,2.5,2.5,1.74,0.091],
+  ["SHS30x30x2",30,30,2.0,2.0,1.74,0.113],
+  ["SHS30x30x2.5",30,30,2.5,2.5,2.13,0.111],
+  ["SHS30x30x3",30,30,3.0,3.0,2.5,0.11],
+  ["SHS40x40x2",40,40,2.0,2.0,2.37,0.153],
+  ["SHS40x40x2.5",40,40,2.5,2.5,2.92,0.151],
+  ["SHS40x40x4",40,40,4.0,4.0,4.46,0.146],
+  ["SHS50x50x2",50,50,2.0,2.0,3.0,0.193],
+  ["SHS50x50x2.5",50,50,2.5,2.5,3.7,0.191],
+  ["SHS50x50x4",50,50,4.0,4.0,5.72,0.186],
+  ["SHS50x50x5",50,50,5.0,5.0,6.97,0.183],
+  ["SHS60x60x3",60,60,3.0,3.0,5.34,0.23],
+  ["SHS60x60x5",60,60,5.0,5.0,8.54,0.223],
+  ["SHS60x60x6",60,60,6.0,6.0,10.05,0.219],
+  ["SHS70x70x3",70,70,3.0,3.0,6.28,0.27],
+  ["SHS70x70x4",70,70,4.0,4.0,8.23,0.266],
+  ["SHS70x70x5",70,70,5.0,5.0,10.11,0.263],
+  ["SHS70x70x6",70,70,6.0,6.0,11.93,0.259],
+  ["SHS80x80x3",80,80,3.0,3.0,7.22,0.31],
+  ["SHS80x80x5",80,80,5.0,5.0,11.68,0.303],
+  ["SHS80x80x6",80,80,6.0,6.0,13.82,0.299],
+  ["SHS80x80x8",80,80,8.0,8.0,17.5,0.286],
+  ["SHS90x90x4",90,90,4.0,4.0,10.74,0.346],
+  ["SHS90x90x5",90,90,5.0,5.0,13.25,0.343],
+  ["SHS90x90x6",90,90,6.0,6.0,15.7,0.339],
+  ["SHS100x100x4",100,100,4.0,4.0,12.0,0.386],
+  ["SHS100x100x6",100,100,6.0,6.0,17.58,0.379],
+  ["SHS100x100x8",100,100,8.0,8.0,22.52,0.366],
+  ["SHS100x100x10",100,100,10.0,10.0,27.25,0.357],
+  ["SHS120x120x4",120,120,4.0,4.0,14.51,0.466],
+  ["SHS120x120x5",120,120,5.0,5.0,17.96,0.463],
+  ["SHS120x120x8",120,120,8.0,8.0,27.54,0.446],
+  ["SHS120x120x10",120,120,10.0,10.0,33.53,0.437],
+  ["SHS140x140x5",140,140,5.0,5.0,21.1,0.543],
+  ["SHS140x140x6",140,140,6.0,6.0,25.12,0.539],
+  ["SHS140x140x8",140,140,8.0,8.0,32.57,0.526],
+  ["SHS140x140x10",140,140,10.0,10.0,39.81,0.517],
+  ["SHS150x150x5",150,150,5.0,5.0,22.67,0.583],
+  ["SHS150x150x6",150,150,6.0,6.0,27.0,0.579],
+  ["SHS150x150x10",150,150,10.0,10.0,42.95,0.557],
+  ["SHS160x160x6",160,160,6.0,6.0,28.89,0.619],
+  ["SHS160x160x8",160,160,8.0,8.0,37.59,0.606],
+  ["SHS160x160x10",160,160,10.0,10.0,46.09,0.597],
+  ["SHS180x180x6",180,180,6.0,6.0,32.66,0.699],
+  ["SHS180x180x8",180,180,8.0,8.0,42.62,0.686],
+  ["SHS180x180x10",180,180,10.0,10.0,52.37,0.677],
+  ["SHS200x200x6",200,200,6.0,6.0,36.42,0.779],
+  ["SHS200x200x8",200,200,8.0,8.0,47.64,0.766],
+  ["SHS200x200x10",200,200,10.0,10.0,58.65,0.757],
+  ["SHS200x200x12.5",200,200,12.5,12.5,71.4,0.736],
+  ["SHS250x250x8",250,250,8.0,8.0,60.2,0.966],
+  ["SHS250x250x10",250,250,10.0,10.0,74.35,0.957],
+  ["SHS250x250x12.5",250,250,12.5,12.5,91.02,0.936],
+  ["SHS300x300x8",300,300,8.0,8.0,72.76,1.166],
+  ["SHS300x300x10",300,300,10.0,10.0,90.05,1.157],
+  ["SHS300x300x12.5",300,300,12.5,12.5,110.65,1.136]
+ ],
+ RHS: [
+  ["RHS80x40x3",80,40,3.0,3.0,5.33,0.235],
+  ["RHS100x50x4",100,50,4.0,4.0,8.73,0.293],
+  ["RHS120x60x4",120,60,4.0,4.0,10.6,0.353],
+  ["RHS150x100x5",150,100,5.0,5.0,18.4,0.491],
+  ["RHS200x100x6",200,100,6.0,6.0,26.4,0.59],
+  ["RHS40x20x2",40,20,2.0,2.0,1.74,0.113],
+  ["RHS40x20x2.5",40,20,2.5,2.5,2.13,0.111],
+  ["RHS40x20x3",40,20,3.0,3.0,2.5,0.11],
+  ["RHS50x25x2",50,25,2.0,2.0,2.21,0.143],
+  ["RHS50x25x2.5",50,25,2.5,2.5,2.72,0.141],
+  ["RHS50x25x3",50,25,3.0,3.0,3.21,0.14],
+  ["RHS50x30x2.5",50,30,2.5,2.5,2.92,0.151],
+  ["RHS50x30x3",50,30,3.0,3.0,3.45,0.15],
+  ["RHS50x30x4",50,30,4.0,4.0,4.46,0.146],
+  ["RHS60x30x2.5",60,30,2.5,2.5,3.31,0.171],
+  ["RHS60x30x3",60,30,3.0,3.0,3.92,0.17],
+  ["RHS60x30x4",60,30,4.0,4.0,5.09,0.166],
+  ["RHS60x40x2.5",60,40,2.5,2.5,3.7,0.191],
+  ["RHS60x40x3",60,40,3.0,3.0,4.39,0.19],
+  ["RHS60x40x4",60,40,4.0,4.0,5.72,0.186],
+  ["RHS60x40x5",60,40,5.0,5.0,6.97,0.183],
+  ["RHS80x40x4",80,40,4.0,4.0,6.97,0.226],
+  ["RHS80x40x5",80,40,5.0,5.0,8.54,0.223],
+  ["RHS80x40x6",80,40,6.0,6.0,10.05,0.219],
+  ["RHS80x50x3",80,50,3.0,3.0,5.81,0.25],
+  ["RHS80x50x4",80,50,4.0,4.0,7.6,0.246],
+  ["RHS80x50x5",80,50,5.0,5.0,9.33,0.243],
+  ["RHS80x60x4",80,60,4.0,4.0,8.23,0.266],
+  ["RHS80x60x5",80,60,5.0,5.0,10.11,0.263],
+  ["RHS80x60x6",80,60,6.0,6.0,11.93,0.259],
+  ["RHS100x50x3",100,50,3.0,3.0,6.75,0.29],
+  ["RHS100x50x5",100,50,5.0,5.0,10.9,0.283],
+  ["RHS100x50x6",100,50,6.0,6.0,12.87,0.279],
+  ["RHS100x50x8",100,50,8.0,8.0,16.24,0.266],
+  ["RHS100x60x4",100,60,4.0,4.0,9.48,0.306],
+  ["RHS100x60x5",100,60,5.0,5.0,11.68,0.303],
+  ["RHS100x60x6",100,60,6.0,6.0,13.82,0.299],
+  ["RHS120x60x5",120,60,5.0,5.0,13.25,0.343],
+  ["RHS120x60x6",120,60,6.0,6.0,15.7,0.339],
+  ["RHS120x60x8",120,60,8.0,8.0,20.01,0.326],
+  ["RHS120x80x4",120,80,4.0,4.0,12.0,0.386],
+  ["RHS120x80x5",120,80,5.0,5.0,14.82,0.383],
+  ["RHS120x80x6",120,80,6.0,6.0,17.58,0.379],
+  ["RHS120x80x8",120,80,8.0,8.0,22.52,0.366],
+  ["RHS140x80x5",140,80,5.0,5.0,16.39,0.423],
+  ["RHS140x80x6",140,80,6.0,6.0,19.47,0.419],
+  ["RHS140x80x8",140,80,8.0,8.0,25.03,0.406],
+  ["RHS150x100x6",150,100,6.0,6.0,22.29,0.479],
+  ["RHS150x100x8",150,100,8.0,8.0,28.8,0.466],
+  ["RHS150x100x10",150,100,10.0,10.0,35.1,0.457],
+  ["RHS160x80x5",160,80,5.0,5.0,17.96,0.463],
+  ["RHS160x80x6",160,80,6.0,6.0,21.35,0.459],
+  ["RHS160x80x8",160,80,8.0,8.0,27.54,0.446],
+  ["RHS160x80x10",160,80,10.0,10.0,33.53,0.437],
+  ["RHS180x100x6",180,100,6.0,6.0,24.18,0.539],
+  ["RHS180x100x8",180,100,8.0,8.0,31.31,0.526],
+  ["RHS180x100x10",180,100,10.0,10.0,38.24,0.517],
+  ["RHS200x100x5",200,100,5.0,5.0,22.67,0.583],
+  ["RHS200x100x8",200,100,8.0,8.0,33.82,0.566],
+  ["RHS200x100x10",200,100,10.0,10.0,41.38,0.557],
+  ["RHS200x100x12.5",200,100,12.5,12.5,49.81,0.536],
+  ["RHS200x120x6",200,120,6.0,6.0,27.95,0.619],
+  ["RHS200x120x8",200,120,8.0,8.0,36.34,0.606],
+  ["RHS200x120x10",200,120,10.0,10.0,44.52,0.597],
+  ["RHS250x150x6",250,150,6.0,6.0,36.42,0.779],
+  ["RHS250x150x8",250,150,8.0,8.0,47.64,0.766],
+  ["RHS250x150x10",250,150,10.0,10.0,58.65,0.757],
+  ["RHS250x150x12.5",250,150,12.5,12.5,71.4,0.736],
+  ["RHS300x200x8",300,200,8.0,8.0,60.2,0.966],
+  ["RHS300x200x10",300,200,10.0,10.0,74.35,0.957],
+  ["RHS300x200x12.5",300,200,12.5,12.5,91.02,0.936]
+ ],
+ Pipe: [
+  ["CHS26.9x2",26.9,26.9,2.0,2.0,1.23,0.085],
+  ["CHS48.3x2.6",48.3,48.3,2.6,2.6,2.93,0.152],
+  ["CHS60.3x3.2",60.3,60.3,3.2,3.2,4.51,0.189],
+  ["CHS88.9x3.2",88.9,88.9,3.2,3.2,6.76,0.279],
+  ["CHS21.3x2",21.3,21.3,2.0,2.0,0.95,0.067],
+  ["CHS21.3x2.3",21.3,21.3,2.3,2.3,1.08,0.067],
+  ["CHS21.3x2.6",21.3,21.3,2.6,2.6,1.2,0.067],
+  ["CHS26.9x2.3",26.9,26.9,2.3,2.3,1.4,0.085],
+  ["CHS26.9x2.6",26.9,26.9,2.6,2.6,1.56,0.085],
+  ["CHS33.7x2",33.7,33.7,2.0,2.0,1.56,0.106],
+  ["CHS33.7x2.6",33.7,33.7,2.6,2.6,1.99,0.106],
+  ["CHS33.7x3.2",33.7,33.7,3.2,3.2,2.41,0.106],
+  ["CHS42.4x2.6",42.4,42.4,2.6,2.6,2.55,0.133],
+  ["CHS42.4x3.2",42.4,42.4,3.2,3.2,3.09,0.133],
+  ["CHS42.4x4",42.4,42.4,4.0,4.0,3.79,0.133],
+  ["CHS48.3x3.2",48.3,48.3,3.2,3.2,3.56,0.152],
+  ["CHS48.3x4",48.3,48.3,4.0,4.0,4.37,0.152],
+  ["CHS60.3x2.9",60.3,60.3,2.9,2.9,4.11,0.189],
+  ["CHS60.3x4",60.3,60.3,4.0,4.0,5.55,0.189],
+  ["CHS60.3x5",60.3,60.3,5.0,5.0,6.82,0.189],
+  ["CHS76.1x2.9",76.1,76.1,2.9,2.9,5.24,0.239],
+  ["CHS76.1x3.2",76.1,76.1,3.2,3.2,5.75,0.239],
+  ["CHS76.1x4",76.1,76.1,4.0,4.0,7.11,0.239],
+  ["CHS76.1x5",76.1,76.1,5.0,5.0,8.77,0.239],
+  ["CHS88.9x4",88.9,88.9,4.0,4.0,8.38,0.279],
+  ["CHS88.9x5",88.9,88.9,5.0,5.0,10.34,0.279],
+  ["CHS88.9x6.3",88.9,88.9,6.3,6.3,12.83,0.279],
+  ["CHS101.6x3.6",101.6,101.6,3.6,3.6,8.7,0.319],
+  ["CHS101.6x4",101.6,101.6,4.0,4.0,9.63,0.319],
+  ["CHS101.6x5",101.6,101.6,5.0,5.0,11.91,0.319],
+  ["CHS101.6x6.3",101.6,101.6,6.3,6.3,14.81,0.319],
+  ["CHS114.3x3.6",114.3,114.3,3.6,3.6,9.83,0.359],
+  ["CHS114.3x4",114.3,114.3,4.0,4.0,10.88,0.359],
+  ["CHS114.3x5",114.3,114.3,5.0,5.0,13.48,0.359],
+  ["CHS114.3x6.3",114.3,114.3,6.3,6.3,16.78,0.359],
+  ["CHS114.3x8",114.3,114.3,8.0,8.0,20.97,0.359],
+  ["CHS139.7x4",139.7,139.7,4.0,4.0,13.39,0.439],
+  ["CHS139.7x5",139.7,139.7,5.0,5.0,16.61,0.439],
+  ["CHS139.7x6.3",139.7,139.7,6.3,6.3,20.73,0.439],
+  ["CHS139.7x8",139.7,139.7,8.0,8.0,25.98,0.439],
+  ["CHS168.3x4",168.3,168.3,4.0,4.0,16.21,0.529],
+  ["CHS168.3x5",168.3,168.3,5.0,5.0,20.14,0.529],
+  ["CHS168.3x6.3",168.3,168.3,6.3,6.3,25.17,0.529],
+  ["CHS168.3x8",168.3,168.3,8.0,8.0,31.63,0.529],
+  ["CHS168.3x10",168.3,168.3,10.0,10.0,39.04,0.529],
+  ["CHS193.7x5",193.7,193.7,5.0,5.0,23.27,0.609],
+  ["CHS193.7x6.3",193.7,193.7,6.3,6.3,29.12,0.609],
+  ["CHS193.7x8",193.7,193.7,8.0,8.0,36.64,0.609],
+  ["CHS193.7x10",193.7,193.7,10.0,10.0,45.3,0.609],
+  ["CHS219.1x5",219.1,219.1,5.0,5.0,26.4,0.688],
+  ["CHS219.1x6.3",219.1,219.1,6.3,6.3,33.06,0.688],
+  ["CHS219.1x8",219.1,219.1,8.0,8.0,41.65,0.688],
+  ["CHS219.1x10",219.1,219.1,10.0,10.0,51.57,0.688],
+  ["CHS219.1x12.5",219.1,219.1,12.5,12.5,63.69,0.688],
+  ["CHS244.5x6.3",244.5,244.5,6.3,6.3,37.01,0.768],
+  ["CHS244.5x8",244.5,244.5,8.0,8.0,46.66,0.768],
+  ["CHS244.5x10",244.5,244.5,10.0,10.0,57.83,0.768],
+  ["CHS244.5x12.5",244.5,244.5,12.5,12.5,71.52,0.768],
+  ["CHS273x6.3",273.0,273.0,6.3,6.3,41.44,0.858],
+  ["CHS273x8",273.0,273.0,8.0,8.0,52.28,0.858],
+  ["CHS273x10",273.0,273.0,10.0,10.0,64.86,0.858],
+  ["CHS273x12.5",273.0,273.0,12.5,12.5,80.3,0.858],
+  ["CHS323.9x6.3",323.9,323.9,6.3,6.3,49.34,1.018],
+  ["CHS323.9x8",323.9,323.9,8.0,8.0,62.32,1.018],
+  ["CHS323.9x10",323.9,323.9,10.0,10.0,77.41,1.018],
+  ["CHS323.9x12.5",323.9,323.9,12.5,12.5,95.99,1.018],
+  ["CHS355.6x8",355.6,355.6,8.0,8.0,68.58,1.117],
+  ["CHS355.6x10",355.6,355.6,10.0,10.0,85.23,1.117],
+  ["CHS355.6x12.5",355.6,355.6,12.5,12.5,105.77,1.117],
+  ["CHS406.4x8",406.4,406.4,8.0,8.0,78.6,1.277],
+  ["CHS406.4x10",406.4,406.4,10.0,10.0,97.76,1.277],
+  ["CHS406.4x12.5",406.4,406.4,12.5,12.5,121.43,1.277],
+  ["CHS457x10",457.0,457.0,10.0,10.0,110.24,1.436],
+  ["CHS457x12.5",457.0,457.0,12.5,12.5,137.03,1.436],
+  ["CHS508x10",508.0,508.0,10.0,10.0,122.81,1.596],
+  ["CHS508x12.5",508.0,508.0,12.5,12.5,152.75,1.596]
+ ],
+ Custom: []
+};
+
+try { PROFILES.Custom = JSON.parse(localStorage.getItem('customProfiles') || '[]'); } catch(e){}
+
+function saveCustom(){ try { localStorage.setItem('customProfiles', JSON.stringify(PROFILES.Custom)); } catch(e){} }
+
+let steelRows = [];
+try {
+  steelRows = JSON.parse(localStorage.getItem('steelRows') || '[]');
+  if(!localStorage.getItem('steelRowsMigrated')){
+    steelRows = steelRows.map(r => ({...r, area: (r.no&&r.no>0)? r.area/r.no : r.area, weight: (r.no&&r.no>0)? r.weight/r.no : r.weight}));
+    try { localStorage.setItem('steelRows', JSON.stringify(steelRows)); } catch(e){}
+    try { localStorage.setItem('steelRowsMigrated','1'); } catch(e){}
+  }
+} catch(e){ steelRows=[]; }
+function saveSteel(){ try { localStorage.setItem('steelRows', JSON.stringify(steelRows)); } catch(e){} }
+
+function populateSizes(){
+  const type = document.getElementById('type').value;
+  const sel = document.getElementById('size');
+  sel.innerHTML = '';
+  (PROFILES[type]||[]).forEach(p=>{
+    const o = document.createElement('option');
+    o.value = p[0];
+    o.textContent = p[0];
+    sel.appendChild(o);
+  });
+  renderTable(type);
+}
+function renderTable(type){
+  const tb = document.getElementById('tbody');
+  tb.innerHTML = '';
+  (PROFILES[type]||[]).forEach(p=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${p[0]}</td><td>${p[1]}</td><td>${p[2]}</td><td>${p[3]}</td><td>${p[4]}</td><td>${p[5]}</td><td>${p[6]}</td>`;
+    tb.appendChild(tr);
+  });
+}
+function getProfile(){
+  const type = document.getElementById('type').value;
+  const name = document.getElementById('size').value;
+  return (PROFILES[type]||[]).find(p=>p[0]===name);
+}
+function addCustomProfile(){
+  const name = document.getElementById('cName').value.trim();
+  const type = document.getElementById('cType').value;
+  const kgm = parseFloat(document.getElementById('cKgm').value)||0;
+  const al = parseFloat(document.getElementById('cAl').value)||0;
+  const h = parseFloat(document.getElementById('cH').value)||0;
+  const b = parseFloat(document.getElementById('cB').value)||0;
+  const tw = parseFloat(document.getElementById('cTw').value)||0;
+  const tf = parseFloat(document.getElementById('cTf').value)||0;
+  if(!name){ document.getElementById('cMsg').textContent='أدخل اسماً.'; return; }
+  if(!PROFILES[type]) PROFILES[type]=[];
+  PROFILES[type].push([name,h,b,tw,tf,kgm,al]);
+  saveCustom();
+  document.getElementById('cMsg').textContent = 'تمت الإضافة: ' + name;
+  document.getElementById('type').value = type;
+  populateSizes();
+  document.getElementById('size').value = name;
+}
+
+let lastCalc = null;
+function calc(){
+  const prof = getProfile();
+  if(!prof) return;
+  const [name,h,b,tw,tf,kgm,AL] = prof;
+  const Lmm = parseFloat(document.getElementById('length').value) || 0;
+  const qty = parseInt(document.getElementById('qty').value) || 1;
+  const color = '#8b9bb4';
+
+  const L = Lmm/1000;
+  const areaPer = AL * L;
+  const weightPer = kgm * L;
+  const areaTotal = areaPer * qty;
+  const weightTotal = weightPer * qty;
+
+  document.getElementById('rWeight').textContent = weightTotal.toFixed(2);
+  document.getElementById('rArea').textContent = areaTotal.toFixed(3);
+  document.getElementById('rKgm').textContent = kgm;
+  document.getElementById('rAream').textContent = AL.toFixed(3);
+
+  document.getElementById('dims').innerHTML =
+    `البروفايل: <span>${name}</span><br>`+
+    `الارتفاع h: <span>${h} mm</span> | العرض b: <span>${b} mm</span><br>`+
+    `tw: <span>${tw} mm</span> | tf: <span>${tf} mm</span><br>`+
+    `الطول: <span>${Lmm} mm</span> | No.: <span>${qty}</span><br>`+
+    `للقطعة: <span>${weightPer.toFixed(2)} kg</span> / <span>${areaPer.toFixed(4)} m²</span><br>`+
+    `المجموع: <span>${weightTotal.toFixed(2)} kg</span> / <span>${areaTotal.toFixed(4)} m²</span><br>`+
+    `المادة: <span>${document.getElementById('material').value}</span>`;
+
+  drawProfile(typeOfProfile(name),h,b,tw,tf,color);
+  lastCalc = {mark: document.getElementById('mark').value.trim(), name, Lmm, qty, areaPer, weightPer};
+}
+
+function typeOfProfile(name){
+  for(const k in PROFILES){ if((PROFILES[k]||[]).some(p=>p[0]===name)) return k; }
+  return document.getElementById('type').value;
+}
+function drawProfile(type,h,b,tw,tf,color){
+  const W=320,H=220,cx=W/2,cy=H/2;
+  const maxDim=Math.max(h,b)||1;
+  const s=(Math.min(W,H)-40)/maxDim;
+  let svg=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`;
+  svg+=`<rect width="${W}" height="${H}" fill="#0f172a" rx="8"/>`;
+  if(type==='UPN'){
+    const twv=tw*s,tfv=tf*s,hh=h*s/2,bb=b*s,left=cx-bb/2;
+    svg+=`<rect x="${left}" y="${cy-hh}" width="${twv}" height="${h*s}" fill="${color}" stroke="#111" stroke-width="1"/>`;
+    svg+=`<rect x="${left}" y="${cy-hh}" width="${bb}" height="${tfv}" fill="${color}" stroke="#111" stroke-width="1"/>`;
+    svg+=`<rect x="${left}" y="${cy+hh-tfv}" width="${bb}" height="${tfv}" fill="${color}" stroke="#111" stroke-width="1"/>`;
+  } else if(type==='Pipe'){
+    const r=h*s/2, t=Math.max(tw*s*2,1), ri=Math.max(r-t,0);
+    svg+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${color}" stroke="#111" stroke-width="1"/>`;
+    svg+=`<circle cx="${cx}" cy="${cy}" r="${ri}" fill="#0f172a" stroke="#111" stroke-width="1"/>`;
+  } else if(type==='SHS' || type==='RHS'){
+    const w=b*s, hh=h*s, t=Math.max(tw*s,1);
+    svg+=`<rect x="${cx-w/2}" y="${cy-hh/2}" width="${w}" height="${hh}" fill="${color}" stroke="#111" stroke-width="1"/>`;
+    svg+=`<rect x="${cx-w/2+t}" y="${cy-hh/2+t}" width="${Math.max(w-2*t,0)}" height="${Math.max(hh-2*t,0)}" fill="#0f172a" stroke="#111" stroke-width="1"/>`;
+  } else if(type==='Angle' || type==='Unequal Angle'){
+    const w=b*s, hh=h*s, t=Math.max(tw*s,1), left=cx-w/2, top=cy-hh/2;
+    svg+=`<rect x="${left}" y="${top}" width="${t}" height="${hh}" fill="${color}" stroke="#111" stroke-width="1"/>`;
+    svg+=`<rect x="${left}" y="${top+hh-t}" width="${w}" height="${t}" fill="${color}" stroke="#111" stroke-width="1"/>`;
+  } else {
+    const hh=h*s/2,bb=b*s/2,twv=tw*s,tfv=tf*s;
+    svg+=`<rect x="${cx-bb}" y="${cy-hh}" width="${b*s}" height="${tfv}" fill="${color}" stroke="#111" stroke-width="1"/>`;
+    svg+=`<rect x="${cx-twv/2}" y="${cy-hh+tfv}" width="${twv}" height="${h*s-2*tfv}" fill="${color}" stroke="#111" stroke-width="1"/>`;
+    svg+=`<rect x="${cx-bb}" y="${cy+hh-tfv}" width="${b*s}" height="${tfv}" fill="${color}" stroke="#111" stroke-width="1"/>`;
+  }
+  svg+=`</svg>`;
+  document.getElementById('svgWrap').innerHTML=svg;
+}
+function addRow(){
+  calc();
+  if(!lastCalc) return;
+  const mark = document.getElementById('mark').value.trim() || lastCalc.mark;
+  steelRows.push({
+    mark: mark,
+    profile: lastCalc.name,
+    material: document.getElementById('material').value,
+    asmReq: document.getElementById('asmReq').value.trim(),
+    asmName: document.getElementById('asmName').value.trim(),
+    no: lastCalc.qty,
+    length_mm: lastCalc.Lmm,
+    area: lastCalc.areaPer,
+    weight: lastCalc.weightPer
+  });
+  saveSteel();
+  renderSteelTable();
+}
+let lastShapeCalc = null;
+function addShapeRow(){
+  calcShape();
+  if(!lastShapeCalc) return;
+  const mark = document.getElementById('shMark').value.trim() || lastShapeCalc.mark;
+  steelRows.push({
+    mark: mark,
+    profile: lastShapeCalc.name,
+    material: document.getElementById('material').value,
+    asmReq: document.getElementById('asmReq').value.trim(),
+    asmName: document.getElementById('asmName').value.trim(),
+    no: lastShapeCalc.qty,
+    length_mm: lastShapeCalc.thick,
+    area: lastShapeCalc.area,
+    weight: lastShapeCalc.weight
+  });
+  saveSteel();
+  renderSteelTable();
+}
+function newEntry(){
+  document.getElementById('mark').value = '';
+  document.getElementById('length').value = 6000;
+  document.getElementById('qty').value = 1;
+  document.getElementById('mark').focus();
+  lastCalc = null;
+}
+function renderSteelTable(){
+  const tb = document.getElementById('steelBody');
+  tb.innerHTML = '';
+  let totalArea=0, totalWeight=0, totalNo=0;
+  steelRows.forEach(r=>{
+    totalArea += r.no * r.area; totalWeight += r.no * r.weight; totalNo += r.no;
+    const tr = document.createElement('tr');
+    const i = steelRows.indexOf(r);
+    tr.innerHTML = `<td>${escapeHtml(r.mark)}</td><td>${escapeHtml(r.profile)}</td><td>${escapeHtml(r.material)}</td><td>${r.no}</td><td>${r.length_mm}</td><td>${r.area.toFixed(4)}</td><td>${r.weight.toFixed(2)}</td>`+
+      `<td><button class="del-btn" onclick="deleteSteelRow(${i})" title="مسح">✕</button></td>`;
+    tb.appendChild(tr);
+  });
+  const tf = document.getElementById('steelTotal');
+  tf.innerHTML = `<td colspan="3">Total</td><td>${totalNo}</td><td></td><td>${totalArea.toFixed(4)}</td><td>${totalWeight.toFixed(2)}</td><td></td>`;
+  const tt = document.getElementById('steelTitle');
+  if(tt) tt.innerHTML = assemblyTitleLines().map(escapeHtml).join('<br>');
+}
+function deleteSteelRow(i){
+  steelRows.splice(i, 1);
+  saveSteel();
+  renderSteelTable();
+}
+function updateSteelCell(td){
+  const i = parseInt(td.dataset.i), f = td.dataset.f;
+  const r = steelRows[i];
+  if(!r) return;
+  const txt = td.textContent.trim();
+  const oldLen = r.length_mm;
+  if(f==='mark' || f==='profile' || f==='material'){
+    r[f] = txt;
+  } else if(f==='no'){
+    const v = parseInt(txt) || 0;
+    r.no = v > 0 ? v : 1;
+  } else if(f==='length_mm'){
+    const v = parseFloat(txt) || 0;
+    r.length_mm = v > 0 ? v : 1;
+  }
+  // recalc area/weight per piece
+  let prof = null;
+  for(const k in PROFILES){ prof = (PROFILES[k]||[]).find(p=>p[0]===r.profile); if(prof) break; }
+  const L = r.length_mm/1000;
+  if(prof){
+    r.area = prof[6] * L;
+    r.weight = prof[5] * L;
+  } else if(oldLen > 0){
+    const sf = r.length_mm / oldLen;
+    r.area = r.area * sf;
+    r.weight = r.weight * sf;
+  }
+  saveSteel();
+  renderSteelTable();
+}
+function clearSteel(){ steelRows=[]; saveSteel(); renderSteelTable(); }
+
+// shapes
+function updateShapeInputs(){
+  const sh = document.getElementById('shape').value;
+  const c = document.getElementById('shapeInputs');
+  let html = '';
+  if (sh==='rect'){
+    html = '<label>الطول (Length) - mm</label><input id="d1" type="number" step="1" min="0" value="1000" />'+
+           '<label>العرض (Width) - mm</label><input id="d2" type="number" step="1" min="0" value="1000" />';
+  } else if (sh==='circle'){
+    html = '<label>القطر (Diameter) - mm</label><input id="d1" type="number" step="1" min="0" value="1000" />';
+  } else if (sh==='triangle'){
+    html = '<label>القاعدة (Base) - mm</label><input id="d1" type="number" step="1" min="0" value="1000" />'+
+           '<label>الارتفاع (Height) - mm</label><input id="d2" type="number" step="1" min="0" value="1000" />';
+  } else if (sh==='trapezoid'){
+    html = '<label>a - mm</label><input id="d1" type="number" step="1" min="0" value="1000" />'+
+           '<label>b - mm</label><input id="d2" type="number" step="1" min="0" value="2000" />'+
+           '<label>الارتفاع (Height) - mm</label><input id="d3" type="number" step="1" min="0" value="1000" />';
+  } else if (sh==='ring'){
+    html = '<label>القطر الخارجي (Outer D) - mm</label><input id="d1" type="number" step="1" min="0" value="1000" />'+
+           '<label>القطر الداخلي (Inner D) - mm</label><input id="d2" type="number" step="1" min="0" value="500" />';
+  } else if (sh==='area'){
+    html = '<label>المساحة (Area) - mm²</label><input id="d1" type="number" step="1" min="0" value="1000000" />';
+  }
+  c.innerHTML = html;
+}
+function calcShape(){
+  const sh = document.getElementById('shape').value;
+  const thick = parseFloat(document.getElementById('shThick').value)||0;
+  const dens = parseFloat(document.getElementById('shDens').value)||0;
+  const v = (id)=>parseFloat(document.getElementById(id).value)||0;
+  const mm2m = 1/1000;
+  let area = 0;
+  if (sh==='rect') area = (v('d1')*mm2m)*(v('d2')*mm2m);
+  else if (sh==='circle') { const d=v('d1')*mm2m; area = Math.PI*d*d/4; }
+  else if (sh==='triangle') area = (v('d1')*mm2m)*(v('d2')*mm2m)/2;
+  else if (sh==='trapezoid') area = ((v('d1')+v('d2'))*mm2m)*(v('d3')*mm2m)/2;
+  else if (sh==='ring') { const ro=v('d1')*mm2m/2, ri=v('d2')*mm2m/2; area = Math.PI*(ro*ro-ri*ri); }
+  else if (sh==='area') area = v('d1')/1e6;
+  const qty = parseInt(document.getElementById('shQty').value) || 1;
+  const vol = area * (thick/1000);
+  const w = vol * dens;
+  const areaTotal = area * qty;
+  const weightTotal = w * qty;
+  document.getElementById('shArea').textContent = (areaTotal*1e6).toFixed(2);
+  document.getElementById('shWeight').textContent = weightTotal.toFixed(2);
+  const shapeNames = {rect:'Rectangle',circle:'Circle',triangle:'Triangle',trapezoid:'Trapezoid',ring:'Ring',area:'Area'};
+  lastShapeCalc = { mark: document.getElementById('shMark').value.trim(), name: shapeNames[sh], thick, qty, area: area, weight: w };
+}
+
+function downloadFile(filename, content, mime){
+  const blob = new Blob([content], {type: mime});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+async function saveFile(defaultName, content, mime){
+  if(window.showSaveFilePicker){
+    try {
+      const ext = '.' + defaultName.split('.').pop();
+      const handle = await window.showSaveFilePicker({suggestedName: defaultName, types:[{description: defaultName.split('.').pop().toUpperCase(), accept:{[mime]:[ext]}}]});
+      const w = await handle.createWritable();
+      await w.write(content);
+      await w.close();
+      return true;
+    } catch(e){ if(e && e.name==='AbortError') return false; }
+  }
+  const name = prompt('اسم الملف (File name):', defaultName);
+  if(!name) return false;
+  downloadFile(name, content, mime);
+  return true;
+}
+async function exportExcel(){
+  if(steelRows.length===0){ alert('لا توجد بيانات'); return; }
+  let tArea=0, tWeight=0, tNo=0;
+  steelRows.forEach(r=>{ tArea+=r.no*r.area; tWeight+=r.no*r.weight; tNo+=r.no; });
+  let html = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">';
+  html += '<head><meta charset="utf-8"><style>table{border-collapse:collapse;font-family:Calibri;} th,td{border:1px solid #000;padding:6px;text-align:center;} th{background:#dbeafe;font-weight:bold;} .tot{background:#fef3c7;font-weight:bold;}</style></head><body>';
+  html += '<table><tr><td colspan="7" style="text-align:center;">'+assemblyTitleLines().map(escapeHtml).join('<br>')+'</td></tr>';
+  html += '<tr><th>Mark</th><th>Profile</th><th>Material</th><th>No.</th><th>Length<br>(mm)</th><th>Area<br>(m²)</th><th>Weight<br>(kg)</th></tr>';
+  steelRows.forEach(r=>{
+    html += '<tr><td>'+escapeHtml(r.mark)+'</td><td>'+escapeHtml(r.profile)+'</td><td>'+escapeHtml(r.material)+'</td><td>'+r.no+'</td><td>'+r.length_mm+'</td><td>'+r.area.toFixed(4)+'</td><td>'+r.weight.toFixed(2)+'</td></tr>';
+  });
+  html += '<tr class="tot"><td colspan="3">Total</td><td>'+tNo+'</td><td></td><td>'+tArea.toFixed(4)+'</td><td>'+tWeight.toFixed(2)+'</td></tr>';
+  html += '</table></body></html>';
+  if(await saveFile(exportBaseName()+'.xls', html, 'application/vnd.ms-excel')) clearSteel();
+}
+function escapeHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function decodeEnt(s){
+  return String(s).replace(/&#(\d+);/g,(m,n)=>String.fromCharCode(+n)).replace(/&nbsp;/gi,' ')
+    .replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&');
+}
+function cellText(html){
+  return decodeEnt(String(html).replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]+>/g,'')).replace(/[ \t]+/g,' ').trim();
+}
+// قراءة ملف Excel المصدر (HTML table)
+function parseExcelHtml(text, fileName){
+  const rows = [];
+  let asmName = '', asmReq = '';
+  const trRe = /<tr\b[^>]*>([\s\S]*?)<\/tr>/gi;
+  let m;
+  while((m = trRe.exec(text))){
+    const cells = [];
+    const tdRe = /<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi;
+    let c;
+    while((c = tdRe.exec(m[1]))) cells.push(cellText(c[1]));
+    if(!cells.length) continue;
+    for(const cell of cells){
+      const tm = cell.match(/NAME-\(([^)]*)\)\s*No\.Required\s*\(([^)]*)\)/i);
+      if(tm){ asmName = (tm[1]||'').trim(); asmReq = (tm[2]||'').trim(); }
+    }
+    if(cells.length < 7) continue;
+    if(/^mark$/i.test(cells[0]) || /total/i.test(cells[0])) continue;
+    const no = parseInt(cells[3], 10);
+    rows.push({
+      mark: cells[0], profile: cells[1], material: cells[2],
+      no: (no > 0 ? no : 1),
+      length_mm: parseFloat(cells[4]) || 0,
+      area: parseFloat(cells[5]) || 0,
+      weight: parseFloat(cells[6]) || 0
+    });
+  }
+  if(!asmName && fileName){
+    const base = String(fileName).replace(/\.[^.]+$/,'');
+    const parts = base.split('--');
+    if(parts.length === 2){ asmName = parts[0]; asmReq = parts[1]; }
+  }
+  return { asmName, asmReq, rows };
+}
+function importExcel(ev){
+  const inp = ev && ev.target;
+  const file = inp && inp.files && inp.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(){
+    try {
+      const res = parseExcelHtml(String(reader.result || ''), file.name);
+      if(!res.rows.length){ alert('لم يتم العثور على صفوف بيانات في الملف'); return; }
+      let replace = true;
+      if(steelRows.length > 0) replace = confirm('يوجد بيانات في الجدول. موافق = استبدال البيانات، إلغاء = إضافة إلى الجدول');
+      const added = res.rows.map(r => ({...r, asmName: res.asmName, asmReq: res.asmReq}));
+      steelRows = replace ? added : steelRows.concat(added);
+      if(res.asmName) document.getElementById('asmName').value = res.asmName;
+      if(res.asmReq) document.getElementById('asmReq').value = res.asmReq;
+      saveSteel();
+      renderSteelTable();
+      alert('تم استيراد ' + added.length + ' صف من الملف');
+    } catch(e){ alert('تعذر قراءة الملف'); }
+  };
+  reader.onerror = function(){ alert('تعذر قراءة الملف'); };
+  reader.readAsText(file, 'utf-8');
+  if(inp) inp.value = '';
+}
+async function exportDXF(){
+  if(steelRows.length===0){ alert('لا توجد بيانات'); return; }
+  let tArea=0, tWeight=0, tNo=0;
+  steelRows.forEach(r=>{ tArea+=r.no*r.area; tWeight+=r.no*r.weight; tNo+=r.no; });
+  const cols = ['Mark','Profile','Material','No.','Length\n(mm)','Area\n(m2)','Weight\n(kg)'];
+  const widths = [24, 34, 22, 14, 24, 22, 24];
+  const rowH = 7;
+  const x0 = 10, y0 = 100;
+  const dataRows = steelRows.map(r => [r.mark, r.profile, r.material, String(r.no), String(r.length_mm), r.area.toFixed(4), r.weight.toFixed(2)]);
+  dataRows.push(['Total','','', String(tNo), '', tArea.toFixed(4), tWeight.toFixed(2)]);
+  const allRows = [cols].concat(dataRows);
+  const numCols = cols.length;
+  const numRows = allRows.length;
+  const tableWidth = widths.reduce((a,b)=>a+b,0);
+  const tableHeight = (numRows + 1) * rowH;
+  let entities = '';
+  // vertical lines (title row has no inner lines)
+  let xc = x0;
+  for(let c=0;c<=numCols;c++){
+    const yTop = (c===0 || c===numCols) ? y0 : (y0 - rowH);
+    entities += '0\nLINE\n8\n0\n10\n'+xc+'\n20\n'+yTop+'\n11\n'+xc+'\n21\n'+(y0-tableHeight)+'\n';
+    if(c<numCols) xc += widths[c];
+  }
+  // horizontal lines (title row + table rows)
+  let yc = y0;
+  for(let r=0;r<=numRows+1;r++){
+    entities += '0\nLINE\n8\n0\n10\n'+x0+'\n20\n'+yc+'\n11\n'+(x0+tableWidth)+'\n21\n'+yc+'\n';
+    yc -= rowH;
+  }
+  // title text (centered)
+  const tcx = x0 + tableWidth/2;
+  assemblyTitleLines().forEach((ln, li) => {
+    const tcy = y0 - 2.5 - li*3.0;
+    entities += '0\nTEXT\n8\n0\n10\n'+tcx+'\n20\n'+tcy+'\n40\n2.8\n72\n1\n73\n2\n11\n'+tcx+'\n21\n'+tcy+'\n1\n'+ln+'\n';
+  });
+  // text
+  yc = y0 - rowH - 4.5;
+  allRows.forEach((row, ri) => {
+    xc = x0 + 1.5;
+    row.forEach((val, ci) => {
+      const th = (ri===0) ? 2.8 : 2.5;
+      const lines = String(val).split('\n');
+      lines.forEach((ln, li) => {
+        const ly = lines.length>1 ? (yc + 2.2 - li*3.4) : yc;
+        const lh = lines.length>1 ? 2.5 : th;
+        entities += '0\nTEXT\n8\n0\n10\n'+xc+'\n20\n'+ly+'\n40\n'+lh+'\n1\n'+ln+'\n';
+      });
+      xc += widths[ci];
+    });
+    yc -= rowH;
+  });
+  const dxf = '0\nSECTION\n2\nHEADER\n9\n$INSUNITS\n70\n4\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n' + entities + '0\nENDSEC\n0\nEOF\n';
+  if(await saveFile(exportBaseName()+'.dxf', dxf, 'application/dxf')) clearSteel();
+}
+function assemblyInfo(){
+  const r = steelRows.find(x => (x.asmName||'').trim()) || {};
+  return { nm: (r.asmName||'').trim(), rq: String(r.asmReq||'').trim() };
+}
+function assemblyTitleLines(){
+  const a = assemblyInfo();
+  return ['MATERIAL LIST FOR ASSEMBLY', 'NAME-(' + a.nm + ')  No.Required (' + a.rq + ')'];
+}
+function assemblyTitle(){
+  return assemblyTitleLines().join('\n');
+}
+function exportBaseName(){
+  const a = assemblyInfo();
+  if(!a.nm) return 'steel_table';
+  const base = a.rq ? (a.nm + '--' + a.rq) : a.nm;
+  return base.replace(/[\\\/:*?"<>|]/g, '_');
+}
+updateShapeInputs();
+</script>
+</body>
+</html>
