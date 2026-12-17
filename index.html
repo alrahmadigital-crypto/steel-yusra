@@ -245,6 +245,17 @@
       <input type="file" id="xlsFile" accept=".xls,.html,.htm" style="display:none" onchange="importExcel(event)" />
       <button class="btn3" onclick="exportDXF()">تصدير DXF (AutoCAD)</button>
       <button class="btn2" onclick="clearSteel()">مسح الجدول</button>
+      <button class="btn4" onclick="toggleMergePanel()">تجميع ملفات Excel (Merge)</button>
+    </div>
+    <div id="mergePanel" style="display:none; margin-top:10px;">
+      <p class="note">اختر الملفات أو الفولدر كاملاً. اسم الملف = الاسم--عدد التكرار. مثال: FR1--5.xls. يُصدَّر ملف Excel واحد فيه كل الاسمبليات.</p>
+      <div class="export-row">
+        <button class="btn2" onclick="document.getElementById('mergeFiles').click()">اختيار ملفات (Select Files)</button>
+        <button class="btn2" onclick="document.getElementById('mergeFolder').click()">اختيار الفولدر كاملاً (Select Folder)</button>
+      </div>
+      <input type="file" id="mergeFiles" multiple accept=".xls,.html,.htm" style="display:none" onchange="mergeExcelInput(event)" />
+      <input type="file" id="mergeFolder" webkitdirectory multiple style="display:none" onchange="mergeExcelInput(event)" />
+      <p class="note" id="mergeMsg"></p>
     </div>
   </div>
 </div>
@@ -969,6 +980,74 @@ async function exportExcel(){
   html += '<tr class="tot"><td colspan="3">Total</td><td>'+tNo+'</td><td></td><td>'+tArea.toFixed(4)+'</td><td>'+tWeight.toFixed(2)+'</td></tr>';
   html += '</table></body></html>';
   if(await saveFile(exportBaseName()+'.xls', html, 'application/vnd.ms-excel')) clearSteel();
+}
+function toggleMergePanel(){
+  const p = document.getElementById('mergePanel');
+  p.style.display = (p.style.display === 'none' || !p.style.display) ? 'block' : 'none';
+}
+function readFileText(file){
+  return new Promise((resolve, reject)=>{
+    const r = new FileReader();
+    r.onload = ()=>resolve(String(r.result || ''));
+    r.onerror = ()=>reject(r.error);
+    r.readAsText(file, 'utf-8');
+  });
+}
+// تجميع ملفات Excel في ملف واحد
+function buildMergedExcel(list){
+  const groups = new Map();
+  let usedFiles = 0;
+  list.forEach(f=>{
+    const res = parseExcelHtml(f.text, f.name);
+    if(!res.rows.length) return;
+    usedFiles++;
+    const nm = res.asmName || 'ASSEMBLY';
+    const req = parseInt(res.asmReq, 10) || 1;
+    let g = groups.get(nm);
+    if(!g){ g = { nm: nm, req: 0, rows: [] }; groups.set(nm, g); }
+    g.req += req;
+    res.rows.forEach(r=> g.rows.push({...r, no: r.no * req }));
+  });
+  if(!groups.size) return { html:'', assemblies:0, files:0 };
+  let html = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">';
+  html += '<head><meta charset="utf-8"><style>table{border-collapse:collapse;font-family:Calibri;} th,td{border:1px solid #000;padding:6px;text-align:center;} th{background:#dbeafe;font-weight:bold;} .tot{background:#fef3c7;font-weight:bold;} .ttl{font-weight:bold;background:#e0f2fe;}</style></head><body>';
+  html += '<table>';
+  let gNo=0, gArea=0, gWeight=0;
+  groups.forEach(g=>{
+    let tNo=0, tArea=0, tWeight=0;
+    g.rows.forEach(r=>{ tNo+=r.no; tArea+=r.no*r.area; tWeight+=r.no*r.weight; });
+    gNo+=tNo; gArea+=tArea; gWeight+=tWeight;
+    const lines = ['MATERIAL LIST FOR ASSEMBLY', 'NAME-(' + g.nm + ')  No.Required (' + g.req + ')'];
+    html += '<tr><td class="ttl" colspan="7" style="text-align:center;">'+lines.map(escapeHtml).join('<br>')+'</td></tr>';
+    html += '<tr><th>Mark</th><th>Profile</th><th>Material</th><th>No.</th><th>Length<br>(mm)</th><th>Area<br>(m²)</th><th>Weight<br>(kg)</th></tr>';
+    g.rows.forEach(r=>{
+      html += '<tr><td>'+escapeHtml(r.mark)+'</td><td>'+escapeHtml(r.profile)+'</td><td>'+escapeHtml(r.material)+'</td><td>'+r.no+'</td><td>'+r.length_mm+'</td><td>'+r.area.toFixed(4)+'</td><td>'+r.weight.toFixed(2)+'</td></tr>';
+    });
+    html += '<tr class="tot"><td colspan="3">Total</td><td>'+tNo+'</td><td></td><td>'+tArea.toFixed(4)+'</td><td>'+tWeight.toFixed(2)+'</td></tr>';
+  });
+  html += '<tr class="tot"><td colspan="3">Grand Total</td><td>'+gNo+'</td><td></td><td>'+gArea.toFixed(4)+'</td><td>'+gWeight.toFixed(2)+'</td></tr>';
+  html += '</table></body></html>';
+  return { html: html, assemblies: groups.size, files: usedFiles };
+}
+async function mergeExcelInput(ev){
+  const inp = ev && ev.target;
+  const all = inp && inp.files ? Array.from(inp.files) : [];
+  const files = all.filter(f => /\.(xls|html|htm)$/i.test(f.name));
+  const msg = document.getElementById('mergeMsg');
+  if(!files.length){ alert('لم يتم العثور على ملفات Excel'); return; }
+  try {
+    const list = [];
+    for(const f of files){
+      const text = await readFileText(f);
+      list.push({ name: f.name, text: text });
+    }
+    const out = buildMergedExcel(list);
+    if(!out.html){ alert('لم يتم العثور على بيانات في الملفات المختارة'); return; }
+    if(msg) msg.textContent = 'تم قراءة ' + out.files + ' ملف، ' + out.assemblies + ' اسمبلي.';
+    const ok = await saveFile('merged_assemblies.xls', out.html, 'application/vnd.ms-excel');
+    if(ok) alert('تم تجميع ' + out.assemblies + ' اسمبلي من ' + out.files + ' ملف');
+  } catch(e){ alert('تعذر قراءة الملفات'); }
+  if(inp) inp.value = '';
 }
 function escapeHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 function decodeEnt(s){
