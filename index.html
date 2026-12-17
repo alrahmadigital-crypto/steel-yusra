@@ -994,6 +994,7 @@ function readFileText(file){
   });
 }
 // تجميع ملفات Excel في ملف واحد
+function xmlEsc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;'); }
 function buildMergedExcel(list){
   const groups = new Map();
   let usedFiles = 0;
@@ -1008,26 +1009,99 @@ function buildMergedExcel(list){
     g.req += req;
     res.rows.forEach(r=> g.rows.push({...r, no: r.no * req }));
   });
-  if(!groups.size) return { html:'', assemblies:0, files:0 };
-  let html = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">';
-  html += '<head><meta charset="utf-8"><style>table{border-collapse:collapse;font-family:Calibri;} th,td{border:1px solid #000;padding:6px;text-align:center;} th{background:#dbeafe;font-weight:bold;} .tot{background:#fef3c7;font-weight:bold;} .ttl{font-weight:bold;background:#e0f2fe;}</style></head><body>';
-  html += '<table>';
+  if(!groups.size) return { xml:'', html:'', content:'', assemblies:0, files:0 };
+  const sortedGroups = Array.from(groups.values()).sort((a,b)=> a.nm < b.nm ? -1 : a.nm > b.nm ? 1 : 0);
+  sortedGroups.forEach(g=> g.rows.sort((a,b)=> a.mark < b.mark ? -1 : a.mark > b.mark ? 1 : 0));
+  let xml = '<?xml version="1.0" encoding="UTF-8"?>\n';
+  xml += '<?mso-application progid="Excel.Sheet"?>\n';
+  xml += '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet" xmlns:html="http://www.w3.org/TR/REC-html40">\n';
+  xml += '<Styles>';
+  const BORDERS = '<Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/></Borders>';
+  xml += '<Style ss:ID="Default" ss:Name="Normal"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Font ss:FontName="Calibri" ss:Size="11"/></Style>';
+  xml += '<Style ss:ID="Cell"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Font ss:FontName="Calibri" ss:Size="11"/>' + BORDERS + '</Style>';
+  xml += '<Style ss:ID="Title"><Font ss:Bold="1" ss:Size="12"/><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/>' + BORDERS + '</Style>';
+  xml += '<Style ss:ID="Header"><Font ss:Bold="1"/><Interior ss:Color="#DCE6F1" ss:Pattern="Solid"/><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/>' + BORDERS + '</Style>';
+  xml += '<Style ss:ID="Total"><Font ss:Bold="1"/><Interior ss:Color="#FFF2CC" ss:Pattern="Solid"/><Alignment ss:Horizontal="Center" ss:Vertical="Center"/>' + BORDERS + '</Style>';
+  xml += '<Style ss:ID="Grand"><Font ss:Bold="1" ss:Size="11"/><Interior ss:Color="#FCE4D6" ss:Pattern="Solid"/><Alignment ss:Horizontal="Center" ss:Vertical="Center"/>' + BORDERS + '</Style>';
+  xml += '</Styles>\n';
   let gNo=0, gArea=0, gWeight=0;
-  groups.forEach(g=>{
+  const summary = [];
+  xml += '<Worksheet ss:Name="Assemblies"><Table>\n';
+  xml += '<Column ss:Width="90"/><Column ss:Width="130"/><Column ss:Width="90"/><Column ss:Width="60"/><Column ss:Width="90"/><Column ss:Width="90"/><Column ss:Width="90"/>\n';
+  sortedGroups.forEach(g=>{
     let tNo=0, tArea=0, tWeight=0;
     g.rows.forEach(r=>{ tNo+=r.no; tArea+=r.no*r.area; tWeight+=r.no*r.weight; });
     gNo+=tNo; gArea+=tArea; gWeight+=tWeight;
-    const lines = ['MATERIAL LIST FOR ASSEMBLY', 'NAME-(' + g.nm + ')  No.Required (' + g.req + ')'];
-    html += '<tr><td class="ttl" colspan="7" style="text-align:center;">'+lines.map(escapeHtml).join('<br>')+'</td></tr>';
-    html += '<tr><th>Mark</th><th>Profile</th><th>Material</th><th>No.</th><th>Length<br>(mm)</th><th>Area<br>(m²)</th><th>Weight<br>(kg)</th></tr>';
-    g.rows.forEach(r=>{
-      html += '<tr><td>'+escapeHtml(r.mark)+'</td><td>'+escapeHtml(r.profile)+'</td><td>'+escapeHtml(r.material)+'</td><td>'+r.no+'</td><td>'+r.length_mm+'</td><td>'+r.area.toFixed(4)+'</td><td>'+r.weight.toFixed(2)+'</td></tr>';
+    const singleWeight = g.req ? (tWeight / g.req) : tWeight;
+    const singleArea = g.req ? (tArea / g.req) : tArea;
+    summary.push({ nm: g.nm, req: g.req, singleWeight: singleWeight, tWeight: tWeight, singleArea: singleArea, tArea: tArea });
+    const title = 'MATERIAL LIST FOR ASSEMBLY\nNAME-(' + g.nm + ')  No.Required (' + g.req + ')';
+    xml += '<Row><Cell ss:MergeAcross="6" ss:StyleID="Title"><Data ss:Type="String">' + xmlEsc(title) + '</Data></Cell></Row>\n';
+    xml += '<Row>';
+    ['Mark','Profile','Material','No.','Length (mm)','Area (m²)','Weight (kg)'].forEach(h=>{
+      xml += '<Cell ss:StyleID="Header"><Data ss:Type="String">' + xmlEsc(h) + '</Data></Cell>';
     });
-    html += '<tr class="tot"><td colspan="3">Total</td><td>'+tNo+'</td><td></td><td>'+tArea.toFixed(4)+'</td><td>'+tWeight.toFixed(2)+'</td></tr>';
+    xml += '</Row>\n';
+    g.rows.forEach(r=>{
+      xml += '<Row>';
+      xml += '<Cell ss:StyleID="Cell"><Data ss:Type="String">' + xmlEsc(r.mark) + '</Data></Cell>';
+      xml += '<Cell ss:StyleID="Cell"><Data ss:Type="String">' + xmlEsc(r.profile) + '</Data></Cell>';
+      xml += '<Cell ss:StyleID="Cell"><Data ss:Type="String">' + xmlEsc(r.material) + '</Data></Cell>';
+      xml += '<Cell ss:StyleID="Cell"><Data ss:Type="Number">' + r.no + '</Data></Cell>';
+      xml += '<Cell ss:StyleID="Cell"><Data ss:Type="Number">' + r.length_mm + '</Data></Cell>';
+      xml += '<Cell ss:StyleID="Cell"><Data ss:Type="Number">' + r.area.toFixed(4) + '</Data></Cell>';
+      xml += '<Cell ss:StyleID="Cell"><Data ss:Type="Number">' + r.weight.toFixed(2) + '</Data></Cell>';
+      xml += '</Row>\n';
+    });
+    xml += '<Row>';
+    xml += '<Cell ss:MergeAcross="2" ss:StyleID="Total"><Data ss:Type="String">Total</Data></Cell>';
+    xml += '<Cell ss:StyleID="Total"><Data ss:Type="Number">' + tNo + '</Data></Cell>';
+    xml += '<Cell ss:StyleID="Total"/>';
+    xml += '<Cell ss:StyleID="Total"><Data ss:Type="Number">' + tArea.toFixed(4) + '</Data></Cell>';
+    xml += '<Cell ss:StyleID="Total"><Data ss:Type="Number">' + tWeight.toFixed(2) + '</Data></Cell>';
+    xml += '</Row>\n';
   });
-  html += '<tr class="tot"><td colspan="3">Grand Total</td><td>'+gNo+'</td><td></td><td>'+gArea.toFixed(4)+'</td><td>'+gWeight.toFixed(2)+'</td></tr>';
-  html += '</table></body></html>';
-  return { html: html, assemblies: groups.size, files: usedFiles };
+  xml += '<Row>';
+  xml += '<Cell ss:MergeAcross="2" ss:StyleID="Grand"><Data ss:Type="String">Grand Total</Data></Cell>';
+  xml += '<Cell ss:StyleID="Grand"><Data ss:Type="Number">' + gNo + '</Data></Cell>';
+  xml += '<Cell ss:StyleID="Grand"/>';
+  xml += '<Cell ss:StyleID="Grand"><Data ss:Type="Number">' + gArea.toFixed(4) + '</Data></Cell>';
+  xml += '<Cell ss:StyleID="Grand"><Data ss:Type="Number">' + gWeight.toFixed(2) + '</Data></Cell>';
+  xml += '</Row>\n';
+  xml += '</Table>\n</Worksheet>\n';
+  xml += '<Worksheet ss:Name="Assembly Summary"><Table>\n';
+  xml += '<Column ss:Width="120"/><Column ss:Width="60"/><Column ss:Width="130"/><Column ss:Width="130"/><Column ss:Width="130"/><Column ss:Width="130"/>\n';
+  xml += '<Row><Cell ss:MergeAcross="5" ss:StyleID="Title"><Data ss:Type="String">ASSEMBLY SUMMARY</Data></Cell></Row>\n';
+  xml += '<Row>';
+  ['Assembly','Req','Weight/Assembly (kg)','Weight x Req (kg)','Area/Assembly (m²)','Area x Req (m²)'].forEach(h=>{
+    xml += '<Cell ss:StyleID="Header"><Data ss:Type="String">' + xmlEsc(h) + '</Data></Cell>';
+  });
+  xml += '</Row>\n';
+  let sReq=0, sSingleW=0, sMultW=0, sSingleA=0, sMultA=0;
+  summary.forEach(s=>{
+    sReq += s.req; sSingleW += s.singleWeight; sMultW += s.tWeight; sSingleA += s.singleArea; sMultA += s.tArea;
+    xml += '<Row>';
+    xml += '<Cell ss:StyleID="Cell"><Data ss:Type="String">' + xmlEsc(s.nm) + '</Data></Cell>';
+    xml += '<Cell ss:StyleID="Cell"><Data ss:Type="Number">' + s.req + '</Data></Cell>';
+    xml += '<Cell ss:StyleID="Cell"><Data ss:Type="Number">' + s.singleWeight.toFixed(2) + '</Data></Cell>';
+    xml += '<Cell ss:StyleID="Cell"><Data ss:Type="Number">' + s.tWeight.toFixed(2) + '</Data></Cell>';
+    xml += '<Cell ss:StyleID="Cell"><Data ss:Type="Number">' + s.singleArea.toFixed(4) + '</Data></Cell>';
+    xml += '<Cell ss:StyleID="Cell"><Data ss:Type="Number">' + s.tArea.toFixed(4) + '</Data></Cell>';
+    xml += '</Row>\n';
+  });
+  xml += '<Row>';
+  xml += '<Cell ss:StyleID="Total"><Data ss:Type="String">Grand Total</Data></Cell>';
+  xml += '<Cell ss:StyleID="Total"><Data ss:Type="Number">' + sReq + '</Data></Cell>';
+  xml += '<Cell ss:StyleID="Total"><Data ss:Type="Number">' + sSingleW.toFixed(2) + '</Data></Cell>';
+  xml += '<Cell ss:StyleID="Total"><Data ss:Type="Number">' + sMultW.toFixed(2) + '</Data></Cell>';
+  xml += '<Cell ss:StyleID="Total"><Data ss:Type="Number">' + sSingleA.toFixed(4) + '</Data></Cell>';
+  xml += '<Cell ss:StyleID="Total"><Data ss:Type="Number">' + sMultA.toFixed(4) + '</Data></Cell>';
+  xml += '</Row>\n';
+  xml += '<Row><Cell ss:MergeAcross="5" ss:StyleID="Cell"><Data ss:Type="String">Grand Total Weight: ' + gWeight.toFixed(2) + ' kg = ' + (gWeight/1000).toFixed(3) + ' tons</Data></Cell></Row>\n';
+  xml += '<Row><Cell ss:MergeAcross="5" ss:StyleID="Cell"><Data ss:Type="String">Total Area: ' + gArea.toFixed(4) + ' m²</Data></Cell></Row>\n';
+  xml += '</Table>\n</Worksheet>\n';
+  xml += '</Workbook>\n';
+  return { xml: xml, html: xml, content: xml, assemblies: groups.size, files: usedFiles };
 }
 async function mergeExcelInput(ev){
   const inp = ev && ev.target;
@@ -1042,9 +1116,9 @@ async function mergeExcelInput(ev){
       list.push({ name: f.name, text: text });
     }
     const out = buildMergedExcel(list);
-    if(!out.html){ alert('لم يتم العثور على بيانات في الملفات المختارة'); return; }
+    if(!out.xml){ alert('لم يتم العثور على بيانات في الملفات المختارة'); return; }
     if(msg) msg.textContent = 'تم قراءة ' + out.files + ' ملف، ' + out.assemblies + ' اسمبلي.';
-    const ok = await saveFile('merged_assemblies.xls', out.html, 'application/vnd.ms-excel');
+    const ok = await saveFile('merged_assemblies.xls', out.xml, 'application/vnd.ms-excel');
     if(ok) alert('تم تجميع ' + out.assemblies + ' اسمبلي من ' + out.files + ' ملف');
   } catch(e){ alert('تعذر قراءة الملفات'); }
   if(inp) inp.value = '';
